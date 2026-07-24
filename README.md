@@ -85,3 +85,7 @@ The `import_pridec_climate` function runs the full PRIDE-C climate variable extr
 from pridec_gee import AVAILABLE_VARIABLES
 print(AVAILABLE_VARIABLES)
 ```
+
+# Funding Information
+
+This work is funded by a Wellcome Trust Digital Technology Award (No. 226064/Z/22/Z).
