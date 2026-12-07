@@ -40,8 +40,8 @@ def test_import_pridec_climate(test_ricefields, test_polygons, gee_service_accou
     orgUnit = ee.FeatureCollection(test_polygons)
 
     date_range = {
-        "start_date_gee":"2025-01-01",
-        "end_date_gee": "2025-02-28"
+        "start_date_gee":"2026-08-01",
+        "end_date_gee": "2026-11-30"
     }
 
     #saftey check to not run on production isntances
