@@ -2,7 +2,7 @@ import ee
 import pandas as pd
 
 
-from .utils import month_agg_sp_mean, validate_variables
+from .utils import month_agg_sp_mean, validate_variables, _format_df
 from .calc_date_range import enforce_two_month_lag
 
 FEWSNET_VARIABLES = ["pridec_climate_windspeed"]
@@ -57,23 +57,12 @@ def fetch_fewsnet_windspeed(
     #renaame to PRDIE-C dhis2 code
     df = df.rename(columns={'mean': 'pridec_climate_windspeed'})
 
-    df_long = df.melt(
-        id_vars=['orgUnit', 'period'],
-        var_name='dataElement',
-        value_name='value'
-    )
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
-    df_long['value'] = df_long['value'].round(4)
-    df_long['period'] = df_long['period'].astype(str)
+    df_long = _format_df(df)
 
     #subset based on variable selection
     df_long = df_long[df_long['dataElement'].isin(variables)]
     df_long = df_long.reset_index(drop=True)
 
-    #turn into a json file
-    # df_dict = {
-    #     "dataValues": df_long.to_dict(orient="records")
-    # }
+
 
     return df_long

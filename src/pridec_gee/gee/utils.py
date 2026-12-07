@@ -1,4 +1,6 @@
 import ee
+import pandas as pd
+import numpy as np
 
 ## Function to extract monthly values from an imageCollection of rasters to spatial polygons
 ## Spatial mean is used by default, but temporally aggregation can be chosen via parameters
@@ -246,4 +248,16 @@ def validate_variables(input_vars, allowed_vars):
             f"Allowed variables: {sorted(allowed_vars)}"
         )
 
+def _format_df(df):
+    """Format the pandas df to then import into DHIS2."""
+    df_long = df.melt(
+            id_vars=['orgUnit', 'period'],
+            var_name='dataElement',
+            value_name='value'
+        )
+    #drop missing, round, and change period to string
+    df_long = df_long.dropna(subset=['value'])
+    df_long['value'] = df_long['value'].round(4)
+    df_long['period'] = df_long['period'].astype(str)
 
+    return df_long

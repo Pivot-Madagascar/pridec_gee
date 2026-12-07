@@ -1,7 +1,7 @@
 import ee
 import pandas as pd
 
-from .utils import month_agg_sp_mean, add_tempC, add_rh, add_dewtempC, validate_variables
+from .utils import month_agg_sp_mean, add_tempC, add_rh, add_dewtempC, validate_variables, _format_df
 
 ERA5_VARIABLES = ["pridec_climate_temperatureMean", "pridec_climate_precipitation", "pridec_climate_relHumidity"]
 
@@ -56,15 +56,7 @@ def fetch_era5_climate(
     #precipitation needs to be in mm
     df['pridec_climate_precipitation'] =  df['pridec_climate_precipitation'] * 1000
 
-    df_long = df.melt(
-        id_vars=['orgUnit', 'period'],
-        var_name='dataElement',
-        value_name='value'
-    )
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
-    df_long['value'] = df_long['value'].round(4)
-    df_long['period'] = df_long['period'].astype(str)
+    df_long = _format_df(df)
 
     #subset based on variable selection
     df_long = df_long[df_long['dataElement'].isin(variables)]

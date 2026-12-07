@@ -1,3 +1,5 @@
+import numbers
+import numpy as np
 import requests
 from requests.auth import HTTPBasicAuth
 
@@ -47,7 +49,27 @@ def post_climate(
     # Authentication setup
     headers = {'Authorization': f'ApiToken {token}'} if token else {}
     auth = None if token else HTTPBasicAuth(user, pwd)
-    
+
+    # DHIS2 rejects scientific notation (e.g. 5e-05), which is how Python writes
+    # small floats to JSON. Convert values to plain decimal strings at send time.
+    payload = {
+        **payload,
+        "dataValues": [
+            {**dv, "value": _to_decimal_str(dv["value"])}
+            for dv in payload["dataValues"]
+        ],
+    }
+
     response = requests.post(url, headers=headers, auth=auth, json=payload, timeout=600)
     response.raise_for_status()
     return response
+
+
+def _to_decimal_str(x):
+    """Format a number as a plain decimal string (never scientific notation).
+
+    Non-numeric values (e.g. strings, booleans) are passed through unchanged.
+    """
+    if isinstance(x, bool) or not isinstance(x, numbers.Real):
+        return x
+    return np.format_float_positional(float(x), trim="-")

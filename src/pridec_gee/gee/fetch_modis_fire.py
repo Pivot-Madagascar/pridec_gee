@@ -1,6 +1,8 @@
 import ee
 import pandas as pd
 
+from .utils import _format_df
+
 def fetch_modis_fire(
     orgUnit: ee.FeatureCollection,
     date_range: dict[str, str],
@@ -91,15 +93,7 @@ def fetch_modis_fire(
     #rename to PRIDE-C dhis2 code
     df = df.rename(columns={'mean': 'pridec_climate_propFire'})
 
-    df_long = df.melt(
-        id_vars=['orgUnit', 'period'],
-        var_name='dataElement',
-        value_name='value'
-    )
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
-    df_long['value'] = df_long['value'].round(6)
-    df_long['period'] = df_long['period'].astype(str)
+    df_long = _format_df(df)
 
     df_long = df_long.reset_index(drop=True)
 

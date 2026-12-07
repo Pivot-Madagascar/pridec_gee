@@ -5,6 +5,7 @@ from numpy import nan as np_nan
 
 from .s1_ard.wrapper import s1_preproc
 from .s1_ard.helper import add_ratio_lin, lin_to_db2
+from .utils import _format_df
 
 def fetch_sen1_flood(
     rice_features: ee.FeatureCollection,
@@ -144,19 +145,11 @@ def fetch_sen1_flood(
         .reset_index()
     )
 
-    df_long = flood_df.melt(
-        id_vars=['orgUnit', 'period'],
-        var_name='dataElement',
-        value_name='value'
-    )
+    df_long = _format_df(flood_df)
 
     df_long["value"] = df_long["value"].where(df_long["value"].between(0, 1), np_nan)
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
-    df_long['value'] = df_long['value'].round(6)
-    df_long['period'] = df_long['period'].astype(str)
     df_long["value"] = pd.to_numeric(df_long["value"], errors='coerce')
 
-    df_long = df_long.reset_index(drop=True)
+    df_long = df_long.dropna(subset=["value"]).reset_index(drop=True)
 
     return df_long
