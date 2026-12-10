@@ -34,6 +34,11 @@ Repository = "https://github.com/Pivot-Madagascar/pridec_gee"
 [tool.setuptools.package-data]
 pridec_gee = ["data/*"]
 
+[tool.pytest.ini_options]
+markers = [
+    "live: hits a live external service (GEE or DHIS2); deselect with -m 'not live'",
+]
+
 [tool.coverage.run]
 omit = [
     "src/pridec_gee/gee/s1_ard/*"
