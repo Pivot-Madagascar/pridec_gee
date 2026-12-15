@@ -72,9 +72,8 @@ def fetch_sen2_indicators(
     #values outisde of -1 to 1 become NA
     df_long["value"] = df_long["value"].where(df_long["value"].between(-1, 1), np_nan)
 
-
     #subset based on variable selection
     df_long = df_long[df_long['dataElement'].isin(variables)]
-    df_long = df_long.reset_index(drop=True)
+    df_long = df_long.dropna(subset=["value"]).reset_index(drop=True)
 
     return df_long

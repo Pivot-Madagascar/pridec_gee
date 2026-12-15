@@ -257,6 +257,7 @@ def _format_df(df):
         )
     #drop missing, round, and change period to string
     df_long = df_long.dropna(subset=['value'])
+    df_long["value"] = pd.to_numeric(df_long["value"], errors='coerce')
     df_long['value'] = df_long['value'].round(4)
     df_long['period'] = df_long['period'].astype(str)
 
