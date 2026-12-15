@@ -1,4 +1,5 @@
 import ee
+import pytest
 
 from pridec_gee import fetch_sen1_flood
 
@@ -14,6 +15,7 @@ if debug:
     with open(geojson_path, 'r') as f:
         test_ricefields = json.load(f)
 
+@pytest.mark.live
 def test_sen1_flood_downloads(test_ricefields, gee_service_account, gee_key):
 
     credentials = ee.ServiceAccountCredentials(gee_service_account, gee_key)

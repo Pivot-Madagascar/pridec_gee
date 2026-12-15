@@ -1,7 +1,10 @@
+import pytest
+
 from pridec_gee import get_dhis_geojson
 
 
 
+@pytest.mark.live
 def test_get_dhis_geojson():
 
     #uses demo instance

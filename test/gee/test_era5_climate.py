@@ -15,6 +15,7 @@ if debug:
     with open(geojson_path, 'r') as f:
         test_polygons = json.load(f)
 
+@pytest.mark.live
 def test_era5_climate_downloads(test_polygons, gee_service_account, gee_key):
 
     #initialize 
@@ -33,6 +34,7 @@ def test_era5_climate_downloads(test_polygons, gee_service_account, gee_key):
     assert output['value'][2] == 23.8703
     assert all(output['dataElement']=="pridec_climate_temperatureMean")
 
+@pytest.mark.live
 def test_era5_climate_variableSelection(test_polygons, gee_service_account, gee_key):
         #initialize 
     credentials = ee.ServiceAccountCredentials(gee_service_account, gee_key)

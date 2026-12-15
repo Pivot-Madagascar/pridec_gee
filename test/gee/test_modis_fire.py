@@ -1,4 +1,5 @@
 import ee
+import pytest
 
 from pridec_gee import fetch_modis_fire
 
@@ -14,6 +15,7 @@ if debug:
     with open(geojson_path, 'r') as f:
         test_polygons = json.load(f)
 
+@pytest.mark.live
 def test_modis_fire_downloads(test_polygons, gee_service_account, gee_key):
 
     #gee authentication

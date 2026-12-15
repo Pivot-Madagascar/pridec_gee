@@ -12,6 +12,9 @@ import pytest
 
 from pridec_gee import fetch_climate_gee, post_climate, AVAILABLE_VARIABLES
 
+# climate_df fetches from GEE, so every test in this module is live
+pytestmark = pytest.mark.live
+
 DATE_RANGE = {
     "start_date_gee": "2025-04-01",
     "end_date_gee": "2025-06-30",
