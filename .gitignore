@@ -1,4 +1,4 @@
-*.env
+*.env*
 client_secret.json
 *.gee-private-key.json
 .private-key.json
@@ -7,3 +7,9 @@ client_secret.json
 *.pyc
 __pycache__/
 venv/*
+
+#personal docs
+labNotebook-pridec-gee.md
+
+#claude logs
+.claude/model-use.log

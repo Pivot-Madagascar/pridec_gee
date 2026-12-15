@@ -2,7 +2,7 @@ import ee
 import pandas as pd
 from numpy import nan as np_nan
 
-from .utils import month_agg_sp_mean, mask_s2_clouds, add_evi, add_gao, add_mndwi, validate_variables
+from .utils import month_agg_sp_mean, mask_s2_clouds, add_evi, add_gao, add_mndwi, validate_variables, _format_df
 
 SEN2_VARIABLES = ['pridec_climate_evi', 'pridec_climate_gao', 'pridec_climate_mndwi']
 
@@ -66,21 +66,14 @@ def fetch_sen2_indicators(
     #drop mean from column names
     df.columns = [col.removesuffix('_mean') if col.endswith('_mean') else col for col in df.columns]
 
-    df_long = df.melt(
-        id_vars=['orgUnit', 'period'],
-        var_name='dataElement',
-        value_name='value'
-    )
+
+    df_long = _format_df(df)
 
     #values outisde of -1 to 1 become NA
     df_long["value"] = df_long["value"].where(df_long["value"].between(-1, 1), np_nan)
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
-    df_long['value'] = df_long['value'].round(4)
-    df_long['period'] = df_long['period'].astype(str)
 
     #subset based on variable selection
     df_long = df_long[df_long['dataElement'].isin(variables)]
-    df_long = df_long.reset_index(drop=True)
+    df_long = df_long.dropna(subset=["value"]).reset_index(drop=True)
 
     return df_long

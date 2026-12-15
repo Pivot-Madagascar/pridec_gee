@@ -93,4 +93,3 @@ def fetch_climate_gee(
     combined_df = pd.concat(all_vars, ignore_index=True)
 
     return(combined_df)
-

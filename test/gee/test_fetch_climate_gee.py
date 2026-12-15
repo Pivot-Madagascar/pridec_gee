@@ -24,6 +24,7 @@ if debug:
 
     logger = logging.getLogger(__name__)
 
+@pytest.mark.live
 def test_fetch_pridec_gee(test_ricefields, test_polygons, gee_service_account, gee_key):
 
     credentials = ee.ServiceAccountCredentials(gee_service_account, gee_key)

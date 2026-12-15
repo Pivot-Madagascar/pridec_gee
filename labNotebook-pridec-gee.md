@@ -3,11 +3,10 @@
 ## Common commands
 
 `pipreqs`: save requirements.txt file with list of dependencies
-`pip install -r requirements`: install requirements
 `source .venv/bin/activate`: activate venv
-`pip install -e .`: install editable for during development
-`pytest path/to/file -vv`: run all pytests in verbose mode
-`uv run coverage run -m pytest -v`: pytest via uv
+`uv sync .`: install editable for during development
+`uv run pytest test/gee/test_era5_climate.py -vv `: run one pytests in verbose mode
+`uv run coverage run -m pytest -vv`: run all pytests in verbose mode
 `uv run ruff check`: code formatting
 
 ## To Publish a release

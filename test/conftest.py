@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 import json
 from dotenv import load_dotenv
 import requests
@@ -34,6 +35,13 @@ def dhis_url():
     if url is None:
         pytest.skip("No DHIS2 URL available")
     return url
+
+@pytest.fixture(scope="session")
+def local_dhis_url(dhis_url):
+    """DHIS_URL, but only if it is on this machine. Use for tests that write data."""
+    if urlparse(dhis_url).hostname not in {"localhost", "127.0.0.1", "::1"}:
+        pytest.skip("DHIS_URL is not a local instance, refusing to write data to it")
+    return dhis_url
 
 @pytest.fixture(scope="session")
 def gee_project():
