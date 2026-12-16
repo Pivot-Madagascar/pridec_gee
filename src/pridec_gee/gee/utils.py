@@ -184,7 +184,7 @@ def add_evi(image):
     # Add the EVI band to the image
     return image.addBands(EVI)
 
-## Function to add MNDWI (normalized water index) to a Sentinel-2 image
+## Function to add MNDWI (mcfeeter's normalized difference water index) to a Sentinel-2 image
 def add_mndwi(image):
     # Calculate index using the formula
     MNDWI = image.expression(
@@ -196,7 +196,7 @@ def add_mndwi(image):
     # Add the band to the image
     return image.addBands(MNDWI)
 
-## Function to add NDWIGAO (normalized moisture index) to a Sentinel-2 image
+## Function to add NDWIGAO (gao's normalized moisture index) to a Sentinel-2 image
 def add_gao(image):
     # Calculate index using the formula
     GAO = image.expression(
@@ -213,7 +213,7 @@ def add_gao(image):
 def add_rh(image):
     # Calculate index using the formula
     RH = image.expression(
-        '100.0 * (2.71828 ** (((243.04 * 16.625) * (TD - T))/((243.04 + T) * (243.04 + TD))))', {
+        '100.0 * (2.71828 ** (((243.04 * 17.625) * (TD - T))/((243.04 + T) * (243.04 + TD))))', {
             'T'  : image.select('temp_c'),
             'TD' : image.select('dewtemp_c')
         }).rename('RH')
@@ -255,9 +255,9 @@ def _format_df(df):
             var_name='dataElement',
             value_name='value'
         )
-    #drop missing, round, and change period to string
-    df_long = df_long.dropna(subset=['value'])
+    #drop missing and non-numeric, round, and change period to string
     df_long["value"] = pd.to_numeric(df_long["value"], errors='coerce')
+    df_long = df_long.dropna(subset=['value'])
     df_long['value'] = df_long['value'].round(4)
     df_long['period'] = df_long['period'].astype(str)
 
