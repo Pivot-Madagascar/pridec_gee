@@ -9,36 +9,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```
-uv sync                                         # install deps (dev group includes ruff)
+uv sync                                         # install deps (dev group: pytest, responses, ruff)
 uv run ruff check                               # lint (CI runs this with continue-on-error)
-uv run coverage run -m pytest -v -s             # full test suite, as CI runs it
-uv run pytest test/gee/test_era5_climate.py -vv # one file
-uv run pytest test/gee/test_era5_climate.py::test_era5_climate_downloads -vv  # one test
+uv run pytest                                   # offline tests only (default)
+uv run pytest -m live -rs                       # live tests: real GEE and DHIS2
+uv run pytest test/unit/gee/test_utils.py -vv   # one file
+uv run pytest -m live test/live/test_gee_fetchers.py::test_fetch_era5_climate -vv  # one live test
 uv build                                        # build sdist/wheel
 ```
 
-Run tests from the repo root, because fixtures open `test/data/*.geojson` and `.gee-private-key.json` by relative path.
-
 ## Testing
 
-### Goal: offline by default
+`test/README.md` has the full guide, including examples. In short:
 
-The test suite should run without network access or credentials. Tests should use mocks or monkeypatches for GEE and DHIS2. The **only exception is one live test per public function**, which checks that the function still works against the real service. Write new tests to this standard, and move existing tests toward it when you touch them.
-
-- **DHIS2 (`dhis2/`)**: monkeypatch `requests.get` / `requests.post`. Return a fake response object, and assert on the URL, query parameters, auth headers and payload that would have been sent. `test/dhis2/test_post_climate.py` already captures the payload this way, although it still fetches real GEE data to build it.
-- **GEE (`gee/`)**: the network calls are the `.getInfo()` calls in `gee/utils.py` (`month_agg_sp_mean`, `zonal_stats`), in `fetch_modis_fire.py` and in `fetch_sen1_flood.py`.
-  - The fetchers also build `ee` objects before calling `.getInfo()`. Without `ee.Initialize()`, building those objects is likely to fail, so patching `.getInfo()` alone won't be enough.
-  - Instead, patch the helper in the fetcher's own namespace, e.g. `pridec_gee.gee.fetch_era5_climate.month_agg_sp_mean`, because the helpers are imported by name. Patch the module's `ee` as well, so that the fetcher's own DataFrame logic runs on canned results.
-  - The logic these tests cover: column renaming, unit conversions (e.g. precipitation ×1000), `_format_df`, variable selection.
-- **Orchestration (`fetch_climate_gee`, `import_pridec_climate`)**: patch the individual `fetch_*` / `post_climate` / `get_dhis_geojson` names in the orchestrating module. `test/gee/test_import_climate.py` already patches `post_climate` this way.
-- **Live tests**: use the credential fixtures in `test/conftest.py`, so that they skip when credentials are missing. Limit them to one per function.
-
-### Current state
-
-Most existing tests are still live integration tests against real GEE (and sometimes DHIS2):
-- `test/conftest.py` loads `.env` and **skips** a test when its credentials are missing: `GEE_SERVICE_ACCOUNT` plus `.gee-private-key.json` for GEE, and `DHIS_URL`/`DHIS_TOKEN` for DHIS2. A passing run can therefore hide skipped tests, so check the skip count.
-- GEE tests authenticate with `ee.ServiceAccountCredentials(gee_service_account, gee_key)` and assert exact values (e.g. `output['value'][2] == 23.8703`). If an upstream dataset is reprocessed, these assertions can fail without any code change.
-- `src/pridec_gee/gee/s1_ard/` is excluded from coverage.
+- **`test/unit/`** is offline and runs by default. An autouse fixture blocks network access.
+  - DHIS2: use the `mocked_api` fixture (`responses` library) and assert on the URL, parameters, auth headers and payload.
+  - GEE fetchers: use `load_fetcher` to mock `ee`, then patch the download function in the fetcher's own module, because helpers are imported by name: `month_agg_sp_mean`, or `_download_fire_monthly` / `_download_flood_by_image` for fire and flooding.
+  - Orchestration: patch the `fetch_*` / `post_climate` / `get_dhis_geojson` names in the orchestrating module.
+- **`test/live/`** is marked `live` automatically and needs `-m live`, even when a file is named. Keep one live test per public function.
+  - `ee` objects can't be built without `ee.Initialize()`, so the calculations in `gee/utils.py` are tested live on synthetic images (`test_gee_utils.py`).
+  - Tests **skip** when credentials are missing (`GEE_SERVICE_ACCOUNT` plus `.gee-private-key.json`; `DHIS_URL`/`DHIS_TOKEN`), so check the skip count.
+  - Expected values can change if an upstream dataset is reprocessed, without any code change.
+  - DHIS2 tests send requests to the instance in `DHIS_URL`. Check which one is active first.
+- `src/pridec_gee/gee/s1_ard/` is third-party, untested and excluded from coverage.
 
 ## Architecture
 

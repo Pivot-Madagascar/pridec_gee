@@ -31,6 +31,27 @@ def fetch_modis_fire(
                 }
     """
 
+    result = _download_fire_monthly(orgUnit, date_range)
+
+    #reformat for DHIS2
+    df = pd.DataFrame(result)
+    #rename to PRIDE-C dhis2 code
+    df = df.rename(columns={'mean': 'pridec_climate_propFire'})
+
+    df_long = _format_df(df)
+
+    df_long = df_long.reset_index(drop=True)
+
+    return df_long
+
+def _download_fire_monthly(orgUnit, date_range):
+    """Get the proportion of each orgUnit with a fire, by month, from GEE.
+
+    Kept separate from `fetch_modis_fire` so that tests can replace the GEE call.
+
+    Returns:
+        list of dict: one per orgUnit and month, with keys `orgUnit`, `period` and `mean`.
+    """
     ic = ee.ImageCollection("MODIS/061/MYD14A2").filterBounds(orgUnit)
     #defaut parameters from first image
     img_rep = ic.first()
@@ -86,16 +107,4 @@ def fetch_modis_fire(
     results_list = results_fc.getInfo()
     #to deal with nestedness
     results_data = results_list.get('features', [])
-    result = [feature['properties'] for feature in results_data]
-
-    #reformat for DHIS2
-    df = pd.DataFrame(result)
-    #rename to PRIDE-C dhis2 code
-    df = df.rename(columns={'mean': 'pridec_climate_propFire'})
-
-    df_long = _format_df(df)
-
-    df_long = df_long.reset_index(drop=True)
-
-    return df_long
-
+    return [feature['properties'] for feature in results_data]
