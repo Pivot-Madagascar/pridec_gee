@@ -53,12 +53,14 @@ def fetch_climate_gee(
 
     if set(FEWSNET_VARIABLES) & set(variables):
         logger.info("Downloading FEWSNET variables: %s", set(FEWSNET_VARIABLES) & set(variables))
-        fewsnet_df = fetch_fewsnet_windspeed(orgUnit, date_range)
+        fewsnet_df = fetch_fewsnet_windspeed(orgUnit, date_range,
+                                             variables=[v for v in FEWSNET_VARIABLES if v in variables])
         all_vars.append(fewsnet_df)
 
     if set(ERA5_VARIABLES) & set(variables):
         logger.info("Downloading ERA5 climate variables: %s", set(ERA5_VARIABLES) & set(variables))
-        era5_df = fetch_era5_climate(orgUnit, date_range)
+        era5_df = fetch_era5_climate(orgUnit, date_range,
+                                     variables=[v for v in ERA5_VARIABLES if v in variables])
         all_vars.append(era5_df)
     
     if "pridec_climate_AOD" in variables:
@@ -73,7 +75,8 @@ def fetch_climate_gee(
 
     if set(SEN2_VARIABLES) & set(variables):
         logger.info("Downloading Sen2 Vegetation Indicators: %s", set(SEN2_VARIABLES) & set(variables))
-        sen2_df = fetch_sen2_indicators(orgUnit, date_range)
+        sen2_df = fetch_sen2_indicators(orgUnit, date_range,
+                                        variables=[v for v in SEN2_VARIABLES if v in variables])
         all_vars.append(sen2_df)
     
     if "pridec_climate_floodedRice" in variables:
