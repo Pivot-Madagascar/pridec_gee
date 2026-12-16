@@ -1,6 +1,5 @@
 import ee
 import pandas as pd
-import numpy as np
 
 ## Function to extract monthly values from an imageCollection of rasters to spatial polygons
 ## Spatial mean is used by default, but temporally aggregation can be chosen via parameters

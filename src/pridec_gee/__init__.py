@@ -32,7 +32,7 @@ __all__ = [
     "post_climate",
     "import_pridec_climate",
     "fetch_climate_gee",
-    AVAILABLE_VARIABLES
+    "AVAILABLE_VARIABLES",
     ]
 
 package_logger = logging.getLogger(__name__)

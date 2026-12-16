@@ -8,8 +8,6 @@ from .gee.fetch_modis_aod import fetch_modis_aod
 from .gee.fetch_modis_fire import fetch_modis_fire
 from .gee.fetch_sen1_flood import fetch_sen1_flood
 from .gee.fetch_sen2_indicators import fetch_sen2_indicators
-from .dhis2.get_dhis_geojson import get_dhis_geojson
-from .dhis2.post_climate import post_climate
 from .gee.variables import AVAILABLE_VARIABLES, FEWSNET_VARIABLES, SEN2_VARIABLES, ERA5_VARIABLES
 from .gee.utils import validate_variables
 
