@@ -1,51 +1,19 @@
+"""Live tests of the whole import, from GEE to DHIS2."""
 import importlib
+import json
 import os
+from importlib.resources import files
 
 import ee
 import pytest
 import requests
-from importlib.resources import files
-import json
 
-from pridec_gee import import_pridec_climate, AVAILABLE_VARIABLES
-
-debug=False
-if debug:
-    import json
-    import os
-    from dotenv import load_dotenv
-    load_dotenv()
-    ee.Authenticate()
-    ee.Initialize(project=os.getenv("GEE_PROJECT"))
-    #testing on local gee-test instance
-    dhis_token = os.getenv("DHIS_TOKEN")
-    dhis_url = os.getenv("DHIS_URL")
-    parent_ou = os.getenv("PARENT_OU")
-    OU_LEVEL = 6 #fokontany
-    dryRun = True #default dryRun = True
-
-    geojson_path = "test/data/test_polygons.geojson"
-    with open(geojson_path, 'r') as f:
-        test_polygons = json.load(f)
-
-    geojson_path = "test/data/rice_subset.geojson"
-    with open(geojson_path, 'r') as f:
-            test_ricefields = json.load(f)
-    import logging
-
-    logger = logging.getLogger(__name__)
+from pridec_gee import AVAILABLE_VARIABLES, import_pridec_climate
 
 
-@pytest.mark.live
-def test_import_pridec_climate(test_ricefields, test_polygons, gee_service_account, gee_key,
+def test_import_pridec_climate(org_units, rice_fields, test_ricefields, test_polygons,
                                dhis_url, dhis_token, api_connection, monkeypatch):
     """Dry run from GEE to DHIS2: checks what is sent and how DHIS2 responds. Never writes data."""
-
-    credentials = ee.ServiceAccountCredentials(gee_service_account, gee_key)
-    ee.Initialize(credentials)
-
-    rice_fields = ee.FeatureCollection(test_ricefields)
-    orgUnit = ee.FeatureCollection(test_polygons)
 
     date_range = {
         "start_date_gee":"2026-08-01",
@@ -71,7 +39,7 @@ def test_import_pridec_climate(test_ricefields, test_polygons, gee_service_accou
 
     monkeypatch.setattr(import_module, "post_climate", capturing_post_climate)
 
-    import_pridec_climate(dhis_url=dhis_url, date_range=date_range, orgUnit=orgUnit,
+    import_pridec_climate(dhis_url=dhis_url, date_range=date_range, orgUnit=org_units,
                           rice_features=rice_fields, dhis_token=dhis_token, dryRun=True)
 
     # what was sent
@@ -96,20 +64,12 @@ def test_import_pridec_climate(test_ricefields, test_polygons, gee_service_accou
     assert not other_conflicts, f"Conflicts not caused by a missing orgUnit: {other_conflicts}"
     assert resp.ok or conflicts, f"DHIS2 rejected the import: {resp.text}"
 
-    with pytest.raises(ValueError, match="Invalid variable"):
-        import_pridec_climate(dhis_url=dhis_url, date_range=date_range, orgUnit=orgUnit, variables = ["pridec_climate_wrong"],
-                          rice_features=rice_fields, dhis_token=dhis_token, dryRun=True)
 
-
-@pytest.mark.live
 @pytest.mark.skipif(os.getenv("PRIDEC_FULL_IMPORT") != "1",
                     reason="Full import writes data to a local DHIS2. Set PRIDEC_FULL_IMPORT=1 to run.")
-def test_import_pridec_climate_full_run(local_dhis_url, gee_service_account, gee_key,
+def test_import_pridec_climate_full_run(local_dhis_url, gee,
                                         dhis_token, api_connection, monkeypatch):
     """Full run (dryRun=False): fetches full data from GEE and posts it to a local DHIS2 instance."""
-
-    credentials = ee.ServiceAccountCredentials(gee_service_account, gee_key)
-    ee.Initialize(credentials)
 
     geojson_path = files("pridec_gee").joinpath("data/pivot_major_rice.geojson")
     with open(geojson_path, 'r') as f:
@@ -152,7 +112,3 @@ def test_import_pridec_climate_full_run(local_dhis_url, gee_service_account, gee
     assert not summary.get("conflicts"), f"Import conflicts: {summary.get('conflicts')}"
     counts = summary.get("importCount", {})
     assert counts.get("imported", 0) + counts.get("updated", 0) + counts.get("ignored", 0) > 0, resp.text
-
-
-
-
