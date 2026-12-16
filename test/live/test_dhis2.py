@@ -15,14 +15,13 @@ def test_get_pridec_elements(dhis_url, dhis_token, api_connection):
     assert set(AVAILABLE_VARIABLES) <= {element["code"] for element in output}
 
 
-def test_get_dhis_geojson():
+def test_get_dhis_geojson(dhis_url, dhis_token):
     """Uses the public DHIS2 demo instance, which may be down or retire this version."""
     output = get_dhis_geojson(
-        parent_ou="Vth0fbpFcsO",
-        ou_level=3,
-        dhis_url="https://play.im.dhis2.org/stable-2-40-11/",
-        dhis_user="admin",
-        dhis_pwd="district",
+        parent_ou="VtP4BdCeXIo",
+        ou_level=5,
+        dhis_url=dhis_url,
+        dhis_token=dhis_token,
     )
     assert output["type"] == "FeatureCollection"
     assert len(output["features"]) > 0
