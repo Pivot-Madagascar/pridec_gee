@@ -39,6 +39,49 @@ def fetch_sen1_flood(
                 }
     """
 
+    records_by_image = _download_flood_by_image(rice_features, date_range, dryRun)
+
+    dfs = []
+    for i, properties in records_by_image.items():
+        try:
+            df = pd.DataFrame(properties)
+            df["floodProp"] = pd.to_numeric(df["floodProp"], errors="coerce").fillna(0)
+            dfs.append(df)
+        except Exception as e:
+            print(f"Skipping image {i} due to error: {e}")
+            continue
+
+    df_all = pd.concat(dfs, ignore_index=True)
+    df_all["date"] = pd.to_datetime(df_all["date"])
+    df_all["period"] = df_all["date"].dt.strftime("%Y%m")
+
+    flood_df = (
+        df_all.set_index(["orgUnit", "period"])
+        .groupby(["orgUnit", "period"])
+        .apply(lambda g: (g["floodProp"] * g["rice_area"]).sum() / g["rice_area"].sum())
+        .rename("pridec_climate_floodedRice")
+        .reset_index()
+    )
+
+    df_long = _format_df(flood_df)
+
+    df_long["value"] = df_long["value"].where(df_long["value"].between(0, 1), np_nan)
+    df_long["value"] = pd.to_numeric(df_long["value"], errors='coerce')
+
+    df_long = df_long.dropna(subset=["value"]).reset_index(drop=True)
+
+    return df_long
+
+def _download_flood_by_image(rice_features, date_range, dryRun):
+    """Get the flooded proportion of each rice field, for each Sentinel-1 image, from GEE.
+
+    Kept separate from `fetch_sen1_flood` so that tests can replace the GEE calls.
+    Images that fail to download are skipped.
+
+    Returns:
+        dict[int, list[dict]]: image index to one dict per rice field, with keys
+            `orgUnit`, `rice_id`, `date`, `floodProp` and `rice_area`.
+    """
     geom = rice_features
     rice_area = geom.map(
         lambda f: f.set("area", f.geometry().area())
@@ -113,7 +156,7 @@ def fetch_sen1_flood(
         image_list = image_flood.toList(image_flood.size())
 
     n_image = image_list.size().getInfo()
-    dfs = []
+    records_by_image = {}
 
     print(f"Using dryRun = {dryRun}. Extracting flood data for {n_image} images.")
     
@@ -125,31 +168,9 @@ def fetch_sen1_flood(
 
         try:
             features = formatted.getInfo()["features"]
-            properties = [f["properties"] for f in features]
-            df = pd.DataFrame(properties)
-            df["floodProp"] = pd.to_numeric(df["floodProp"], errors="coerce").fillna(0)
-            dfs.append(df)
+            records_by_image[i] = [f["properties"] for f in features]
         except Exception as e:
             print(f"Skipping image {i} due to error: {e}")
             continue
 
-    df_all = pd.concat(dfs, ignore_index=True)
-    df_all["date"] = pd.to_datetime(df_all["date"])
-    df_all["period"] = df_all["date"].dt.strftime("%Y%m")
-
-    flood_df = (
-        df_all.set_index(["orgUnit", "period"])
-        .groupby(["orgUnit", "period"])
-        .apply(lambda g: (g["floodProp"] * g["rice_area"]).sum() / g["rice_area"].sum())
-        .rename("pridec_climate_floodedRice")
-        .reset_index()
-    )
-
-    df_long = _format_df(flood_df)
-
-    df_long["value"] = df_long["value"].where(df_long["value"].between(0, 1), np_nan)
-    df_long["value"] = pd.to_numeric(df_long["value"], errors='coerce')
-
-    df_long = df_long.dropna(subset=["value"]).reset_index(drop=True)
-
-    return df_long
+    return records_by_image
