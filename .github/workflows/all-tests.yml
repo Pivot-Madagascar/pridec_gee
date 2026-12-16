@@ -1,0 +1,49 @@
+name: All tests
+
+on:        
+  pull_request:
+    branches: ["main"]
+  workflow_call:
+  workflow_dispatch:
+  
+permissions:
+    contents: read
+
+jobs:
+  all-tests:
+    name: all tests (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint with Ruff
+        run: uv run ruff check --output-format=github .
+        continue-on-error: true
+
+      - name: Create gee secret key
+        shell: bash
+        env:
+          GEE_KEY_JSON: ${{ secrets.GEE_KEY_JSON}}
+        run: |
+          echo -n "$GEE_KEY_JSON" > .gee-private-key.json
+
+      - name: Run tests
+        env:
+          DHIS_URL: ${{ secrets.TEST_URL}}
+          DHIS_TOKEN: ${{ secrets.TEST_TOKEN}}
+          GEE_SERVICE_ACCOUNT: ${{ secrets.GEE_ACCOUNT}}
+        run: uv run pytest -m "" -rs --cov=pridec_gee --cov-report=term-missing
